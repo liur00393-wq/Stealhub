@@ -1,212 +1,392 @@
--- Steal An Egg - Ultimate Rayfield Script
--- Создано для Delta (Keyless)
+-- Steal An Egg / Яйцо супергероя | Ultimate Hub
+-- Made by Script Team
+-- "Script Team welcomes you! Keys will be added to Discord or future key store."
 
--- ============ Rayfield UI ============
-local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
-
-local Window = Rayfield:CreateWindow({
-    Name = "Steal An Egg | Ultimate Hub",
-    LoadingTitle = "Загрузка...",
-    LoadingSubtitle = "by AI",
-    Theme = "Default",
-    ToggleUIKeybind = "K",
-    ConfigurationSaving = { Enabled = true, FolderName = "StealEggHub", FileName = "Config" },
-    KeySystem = false
-})
-
--- ============ Сервисы и игрок ============
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 local UserInputService = game:GetService("UserInputService")
+local VirtualUser = game:GetService("VirtualUser")
 local TweenService = game:GetService("TweenService")
+local Lighting = game:GetService("Lighting")
 
 local player = Players.LocalPlayer
+
+-- ==================== KEY SYSTEM ====================
+local KEYS = {
+    OWNER = {
+        "owner97582058d","owner393f8a1c2e","owner777b4d9e0a","owner00393c7f5a","ownera1f9c3e7b2",
+        "owner5d8e2f6a9c","owner0b7c4e9d2f","ownerf3a8c1e6b9","owner9c2e7f4a1d","owner6a4b9c2e8f",
+        "ownerd7e3f9a1c5","owner2c8f5a9e3b","owner8e1d6c4f7a","owner4f9a2e8c1d","ownerb6c3e9a7f2",
+        "ownerc1a7f4e9d3","owner7e2b8c5a1f","owner3a9d1f6e4c","ownere5c2a8f7b9","owner9f4e1c6a3d",
+        "owner1d7b3f9e2c","ownera8c5e2f7b4","owner6b3f9a1c8e","ownerf2e6c4a9d1","owner5a1c8e3f7b"
+    },
+    ADMIN = {
+        "gl.admin9672f","gl.admin222a8c4f","gl.admin555e1b7d","gl.admin888c3f9a","gl.admin123b7e2d",
+        "gl.admin456f9a1c","gl.admin789d2c6e","gl.admine4a8f1c3","gl.admin9b2d7e5f","gl.adminc6f3a9e1",
+        "gl.admin1e7c4b8d","gl.admin8a2f9d3c","gl.adminf5c1e7a4","gl.admin3d9b6e2f","gl.adminb7e4c2a8",
+        "gl.admin4c1a8f9d","gl.admin7f6e3c2b","gl.admin2a8d5f1e","gl.admine9c3b7f4","gl.admin6d2f8a4c",
+        "gl.adminc4e7b1d9","gl.admin1f9a3c7e","gl.admin8b4d2f6c","gl.admin5e1c9a3f","gl.admind3f7e2b8",
+        "gl.admin2c6a4f9d","gl.admin9e8d1c5b","gl.admin4a3f7e2c","gl.adminf1b9d6e4","gl.admin7c5e2a8f",
+        "gl.admin3f8a4d1c","gl.adminb2d6f9e3","gl.admin6a1c7b4f","gl.admine4f2d8a1","gl.admin9d3b6c7e"
+    },
+    FREE = {
+        "free4a7c92e1","free8b2d5f9a","free1c6e3a7d","free5f9b2c4e","free3a7d1e8c",
+        "free9e4c6f2b","free2b8a5d7f","free6c1f9e3a","free7d3a2b8c","free4e9f1c6a",
+        "free8a2c7d5e","free1f5b3e9c","free5c8d2a4f","free3e1a9f7b","free9d6b4c2e",
+        "free2f7e8a1d","free6a4c5f9b","free7b9d3e1a","free4c2f8b6e","free8e6a1d4c",
+        "free1a3b7f9d","free5d9c4e2a","free3b2e8c6f","free9f4d1a7c","free2c8f5b3e",
+        "free6e1a9d4f","free7a5b2c8e","free4d3f6a1b","free8f7e4d2c","free1b9c3f5a",
+        "free5a2d8e7c","free3c6f1b9d","free9b1e4a7f","free2d5c9f3a","free6f8b2e1c",
+        "free7e4a7d5b","free4a1c3f8e","free8c9b6e2d","free1d2f5a9c","free5b7e4c1a"
+    }
+}
+
+local keyMap = {}
+for _, k in ipairs(KEYS.OWNER) do keyMap[k:lower()] = "OWNER" end
+for _, k in ipairs(KEYS.ADMIN) do keyMap[k:lower()] = "GL.ADMIN" end
+for _, k in ipairs(KEYS.FREE)  do keyMap[k:lower()] = "FREE" end
+
+local function getRole(input)
+    if not input then return nil end
+    local clean = tostring(input):gsub("%s+", ""):lower()
+    return keyMap[clean]
+end
+
+local function showKeyPrompt()
+    if getgenv and getgenv().ScriptTeamKey then
+        return getgenv().ScriptTeamKey
+    end
+
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "ScriptTeamKeyUI"
+    gui.ResetOnSpawn = false
+    gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    gui.Parent = player:WaitForChild("PlayerGui")
+
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 330, 0, 210)
+    frame.Position = UDim2.new(0.5, -165, 0.5, -105)
+    frame.BackgroundColor3 = Color3.fromRGB(18, 18, 26)
+    frame.BorderSizePixel = 0
+    frame.Active = true
+    frame.Draggable = true
+    frame.Parent = gui
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 10)
+    corner.Parent = frame
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1, 0, 0, 42)
+    title.BackgroundColor3 = Color3.fromRGB(30, 30, 45)
+    title.BorderSizePixel = 0
+    title.Text = "Script Team | Key System"
+    title.TextColor3 = Color3.new(1, 1, 1)
+    title.TextScaled = true
+    title.Parent = frame
+
+    local banner = Instance.new("TextLabel")
+    banner.Size = UDim2.new(1, -16, 0, 44)
+    banner.Position = UDim2.new(0, 8, 0, 46)
+    banner.BackgroundTransparency = 1
+    banner.Text = "Script Team welcomes you!\nKeys will be added to Discord or future key store."
+    banner.TextColor3 = Color3.fromRGB(190, 195, 220)
+    banner.TextScaled = true
+    banner.Parent = frame
+
+    local box = Instance.new("TextBox")
+    box.Size = UDim2.new(1, -20, 0, 34)
+    box.Position = UDim2.new(0, 10, 0, 96)
+    box.BackgroundColor3 = Color3.fromRGB(42, 42, 58)
+    box.TextColor3 = Color3.new(1, 1, 1)
+    box.PlaceholderText = "owner... / gl.admin... / free..."
+    box.Text = ""
+    box.ClearTextOnFocus = false
+    box.Parent = frame
+
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, -20, 0, 34)
+    btn.Position = UDim2.new(0, 10, 0, 140)
+    btn.BackgroundColor3 = Color3.fromRGB(55, 130, 85)
+    btn.TextColor3 = Color3.new(1, 1, 1)
+    btn.Text = "Login"
+    btn.TextScaled = true
+    btn.Parent = frame
+
+    local status = Instance.new("TextLabel")
+    status.Size = UDim2.new(1, -20, 0, 20)
+    status.Position = UDim2.new(0, 10, 0, 180)
+    status.BackgroundTransparency = 1
+    status.Text = ""
+    status.TextColor3 = Color3.fromRGB(255, 90, 90)
+    status.TextScaled = true
+    status.Parent = frame
+
+    local result = nil
+    btn.MouseButton1Click:Connect(function()
+        local r = getRole(box.Text)
+        if r then
+            result = box.Text
+            gui:Destroy()
+        else
+            status.Text = "Invalid key! Check Discord / store."
+        end
+    end)
+
+    repeat task.wait(0.1) until result ~= nil
+    return result
+end
+
+local rawKey = showKeyPrompt()
+local role = getRole(rawKey)
+if not role then
+    player:Kick("Script Team: Invalid key. Keys will be added to Discord or future key store.")
+    return
+end
+if getgenv then getgenv().ScriptTeamKey = rawKey end
+
+local isOwner = (role == "OWNER")
+local isAdmin = (role == "OWNER" or role == "GL.ADMIN")
+
+-- ==================== SETTINGS ====================
+local Settings = {
+    AutoSteal = true,
+    StealRange = 40,
+    Priority = "Rarest",
+    MinRarity = "Common",
+    OnlyMutations = false,
+    AutoDig = true,
+    AutoCollect = true,
+    AutoHatch = true,
+    AutoSell = false,
+    AutoUpgrade = false,
+    AutoEquip = true,
+    AutoUseBoost = true,
+    AutoClaim = true,
+    AutoReturn = true,
+    SpeedEnabled = true,
+    SpeedValue = 80,
+    JumpPower = 120,
+    InfiniteJump = true,
+    FlyEnabled = false,
+    FlySpeed = 60,
+    Noclip = false,
+    ESPEggs = true,
+    ESPPlayers = false,
+    ESPBases = false,
+    Fullbright = true,
+    FOV = 90,
+    AntiAFK = true,
+    AntiRagdoll = true,
+    AntiFling = true,
+    Godmode = false,
+    Invisible = false
+}
+
+local Rarities = {"Common","Uncommon","Rare","Epic","Legendary","Mythic","Secret","Divine"}
+local RarityOrder = {Common=1,Uncommon=2,Rare=3,Epic=4,Legendary=5,Mythic=6,Secret=7,Divine=8}
+
 local character = player.Character or player.CharacterAdded:Wait()
 local hrp = character:WaitForChild("HumanoidRootPart")
 local humanoid = character:WaitForChild("Humanoid")
 
--- ============ Таблица настроек ============
-local Settings = {
-    AutoSteal = true,
-    StealRange = 30,
-    Priority = "Rarest", -- Rarest, Nearest, Furthest
-    MinRarity = "Common",
-    OnlyMutations = false,
-    SpeedEnabled = true,
-    SpeedValue = 60,
-    FlyEnabled = false,
-    FlySpeed = 50,
-    ESPEnabled = false,
-    AutoReturn = true,
-    AutoHatch = true,
-    AutoSell = false,
-    AntiAFK = true,
-    Godmode = false
-}
+player.CharacterAdded:Connect(function(c)
+    character = c
+    hrp = c:WaitForChild("HumanoidRootPart")
+    humanoid = c:WaitForChild("Humanoid")
+end)
 
--- ============ Списки редкостей ============
-local Rarities = {"Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic", "Secret", "Divine"}
-local RarityOrder = {Common=1, Uncommon=2, Rare=3, Epic=4, Legendary=5, Mythic=6, Secret=7, Divine=8}
-
--- ============ Ссылки на объекты ============
-local flyBV, flyConn, espConn, antiAfkConn
-local stolenEggs = {}
-local espObjects = {}
-
--- ============ Вспомогательные функции ============
-local function applySpeed()
-    if humanoid and humanoid.Parent then
-        humanoid.WalkSpeed = Settings.SpeedEnabled and Settings.SpeedValue or 16
+local function getPart(obj)
+    if not obj then return nil end
+    if obj:IsA("BasePart") then return obj end
+    if obj:IsA("Model") or obj:IsA("Folder") or obj:IsA("Accessory") then
+        return obj:FindFirstChildWhichIsA("BasePart", true)
     end
+    return nil
 end
 
-local function getEggRarity(egg)
-    local rarity = egg:FindFirstChild("Rarity")
-    if rarity and rarity:IsA("StringValue") then return rarity.Value end
-    local att = egg:FindFirstChild("Rarity") or egg:FindFirstChild("RarityValue")
-    if att then return tostring(att.Value) end
-    return "Common"
-end
-
-local function getEggMutation(egg)
-    local mutation = egg:FindFirstChild("Mutation") or egg:FindFirstChild("Mutations")
-    if mutation then return mutation.Value end
-    return "None"
-end
-
-local function getEggValue(egg)
-    local value = egg:FindFirstChild("Value") or egg:FindFirstChild("ValueObject")
-    if value then return tonumber(value.Value) or 0 end
-    return 0
-end
-
-local function getDistance(part)
-    if not part then return math.huge end
+local function distTo(part)
+    if not part or not hrp or not hrp.Parent then return math.huge end
     return (hrp.Position - part.Position).Magnitude
 end
 
--- ============ Поиск яиц ============
+local function isEggObj(obj)
+    if not obj then return false end
+    local n = obj.Name:lower()
+    if n:find("egg") or n:find("яйц") or n:find("nest") or n:find("гнезд") then
+        return true
+    end
+    if obj:HasTag("Egg") or obj:HasTag("Nest") then return true end
+    return false
+end
+
+local function getRarity(obj)
+    local r = obj:FindFirstChild("Rarity", true)
+    if r and r:IsA("StringValue") then return r.Value end
+    if r and r:IsA("IntValue") then return Rarities[r.Value] or "Common" end
+    return "Common"
+end
+
+local function getMutation(obj)
+    local m = obj:FindFirstChild("Mutation", true)
+    if m then return tostring(m.Value) end
+    return "None"
+end
+
+-- ==================== INTERACTION ====================
+local promptCooldown = {}
+
+local function interactObject(obj)
+    if not obj then return false end
+    local prompt = obj:FindFirstChildOfClass("ProximityPrompt")
+    if not prompt then
+        for _, d in ipairs(obj:GetDescendants()) do
+            if d:IsA("ProximityPrompt") then prompt = d break end
+        end
+    end
+    if prompt and prompt.Enabled then
+        local id = prompt:GetDebugId() or tostring(prompt)
+        if promptCooldown[id] then return false end
+        promptCooldown[id] = true
+        task.spawn(function()
+            pcall(function()
+                prompt:InputHoldBegin()
+                task.wait(math.max(0.05, (prompt.HoldDuration or 0) + 0.03))
+                prompt:InputHoldEnd()
+            end)
+            task.wait(0.25)
+            promptCooldown[id] = nil
+        end)
+        return true
+    end
+
+    local click = obj:FindFirstChildOfClass("ClickDetector")
+    if not click then
+        for _, d in ipairs(obj:GetDescendants()) do
+            if d:IsA("ClickDetector") then click = d break end
+        end
+    end
+    if click then
+        pcall(function() fireclickdetector(click) end)
+        return true
+    end
+    return false
+end
+
+-- ==================== CORE AUTO FUNCTIONS ====================
 local function findBestEgg()
-    local bestEgg, bestScore = nil, -math.huge
+    local best, bestScore = nil, -math.huge
     for _, obj in ipairs(Workspace:GetDescendants()) do
-        if obj:IsA("Model") or obj:IsA("BasePart") then
-            local name = obj.Name:lower()
-            if name:find("egg") or name:find("nest") then
-                local part = obj:IsA("BasePart") and obj or obj:FindFirstChildWhichIsA("BasePart")
-                if part then
-                    local dist = getDistance(part)
-                    if dist <= Settings.StealRange then
-                        local rarity = getEggRarity(obj)
-                        local mutation = getEggMutation(obj)
-                        local value = getEggValue(obj)
-
-                        -- Фильтр по редкости
-                        if RarityOrder[rarity] and RarityOrder[rarity] < RarityOrder[Settings.MinRarity] then continue end
-
-                        -- Фильтр по мутациям
-                        if Settings.OnlyMutations and (mutation == "None" or mutation == "") then continue end
-
-                        -- Приоритет
+        if (obj:IsA("Model") or obj:IsA("BasePart")) and isEggObj(obj) then
+            local part = getPart(obj)
+            if part then
+                local d = distTo(part)
+                if d <= Settings.StealRange then
+                    local rar = getRarity(obj)
+                    local mut = getMutation(obj)
+                    local order = RarityOrder[rar] or 1
+                    local minOrder = RarityOrder[Settings.MinRarity] or 1
+                    if order >= minOrder and (not Settings.OnlyMutations or (mut ~= "None" and mut ~= "")) then
                         local score = 0
-                        if Settings.Priority == "Rarest" then
-                            score = RarityOrder[rarity] or 0
-                        elseif Settings.Priority == "Nearest" then
-                            score = -dist
-                        elseif Settings.Priority == "Furthest" then
-                            score = dist
-                        end
-
+                        if Settings.Priority == "Rarest" then score = order
+                        elseif Settings.Priority == "Nearest" then score = -d
+                        elseif Settings.Priority == "Furthest" then score = d end
                         if score > bestScore then
                             bestScore = score
-                            bestEgg = obj
+                            best = obj
                         end
                     end
                 end
             end
         end
     end
-    return bestEgg
+    return best
 end
 
--- ============ Кража яйца ============
-local function attemptSteal(egg)
-    local prompt = egg:FindFirstChildOfClass("ProximityPrompt")
-    if not prompt then
-        for _, d in ipairs(egg:GetDescendants()) do
-            if d:IsA("ProximityPrompt") then prompt = d break end
-        end
-    end
-    if prompt and prompt.Enabled then
-        local key = tostring(egg)
-        if stolenEggs[key] then return end
-        stolenEggs[key] = true
-        pcall(function()
-            prompt:InputHoldBegin()
-            task.wait((prompt.HoldDuration or 0) + 0.05)
-            prompt:InputHoldEnd()
-        end)
-        task.wait(0.2)
-        stolenEggs[key] = nil
-        return true
-    end
-    return false
-end
-
--- ============ Возврат на базу ============
-local function returnToBase()
+function returnToBase()
     if not Settings.AutoReturn then return end
-    local base = Workspace:FindFirstChild("Base") or Workspace:FindFirstChild("Plot") or Workspace:FindFirstChild("Home")
-    if base then
-        local basePart = base:FindFirstChildWhichIsA("BasePart")
-        if basePart then
-            hrp.CFrame = CFrame.new(basePart.Position + Vector3.new(0, 5, 0))
-        end
-    end
-end
-
--- ============ Авто-вылупление ============
-local function autoHatch()
-    if not Settings.AutoHatch then return end
-    for _, obj in ipairs(Workspace:GetDescendants()) do
-        if obj:IsA("ProximityPrompt") and obj.Enabled then
-            local parentName = (obj.Parent and obj.Parent.Name or ""):lower()
-            if parentName:find("hatch") or parentName:find("incubator") or parentName:find("egg") then
-                pcall(function()
-                    obj:InputHoldBegin()
-                    task.wait((obj.HoldDuration or 0) + 0.05)
-                    obj:InputHoldEnd()
-                end)
+    for _, n in ipairs({"Base","Plot","Home","База","Дом"}) do
+        local b = Workspace:FindFirstChild(n, true)
+        if b then
+            local p = getPart(b)
+            if p and hrp then
+                hrp.CFrame = CFrame.new(p.Position + Vector3.new(0, 6, 0))
+                return
             end
         end
     end
 end
 
--- ============ Авто-продажа ============
-local function autoSell()
-    if not Settings.AutoSell then return end
+local function autoStealStep()
+    if not Settings.AutoSteal then return end
+    local egg = findBestEgg()
+    if egg and interactObject(egg) then
+        task.wait(0.15)
+        if Settings.AutoReturn then returnToBase() end
+    end
+end
+
+local function autoPromptsByKeywords(keywords, range)
     for _, obj in ipairs(Workspace:GetDescendants()) do
         if obj:IsA("ProximityPrompt") and obj.Enabled then
-            local parentName = (obj.Parent and obj.Parent.Name or ""):lower()
-            if parentName:find("sell") or parentName:find("shop") then
-                pcall(function()
-                    obj:InputHoldBegin()
-                    task.wait((obj.HoldDuration or 0) + 0.05)
-                    obj:InputHoldEnd()
-                end)
+            local parent = obj.Parent
+            local text = ((parent and parent.Name or "") .. " " .. tostring(obj.ActionText) .. " " .. tostring(obj.ObjectText)):lower()
+            for _, kw in ipairs(keywords) do
+                if text:find(kw, 1, true) then
+                    local p = getPart(parent)
+                    if p and distTo(p) <= (range or Settings.StealRange) then
+                        interactObject(parent)
+                    end
+                    break
+                end
             end
         end
     end
 end
 
--- ============ Полёт ============
+local function autoEquipTool()
+    if not Settings.AutoEquip then return end
+    local bp = player:FindFirstChild("Backpack")
+    if bp and humanoid then
+        for _, tool in ipairs(bp:GetChildren()) do
+            if tool:IsA("Tool") then
+                local n = tool.Name:lower()
+                if n:find("shovel") or n:find("лопат") or n:find("bat") or n:find("палк") or n:find("бит") then
+                    pcall(function() humanoid:EquipTool(tool) end)
+                    break
+                end
+            end
+        end
+    end
+end
+
+local function autoUseBoost()
+    if not Settings.AutoUseBoost then return end
+    local bp = player:FindFirstChild("Backpack")
+    if bp and humanoid then
+        for _, tool in ipairs(bp:GetChildren()) do
+            if tool:IsA("Tool") then
+                local n = tool.Name:lower()
+                if n:find("speed") or n:find("boost") or n:find("ускор") or n:find("remote") or n:find("пульт") then
+                    pcall(function() humanoid:EquipTool(tool) tool:Activate() end)
+                    break
+                end
+            end
+        end
+    end
+end
+
+-- ==================== FLY / NOCLIP / TELEPORT ====================
+local flyBV, flyConn, flyUpBtn, flyDownBtn
 local function startFly()
-    if flyBV then return end
+    if flyBV or not hrp then return end
     flyBV = Instance.new("BodyVelocity")
     flyBV.MaxForce = Vector3.new(1e5, 1e5, 1e5)
     flyBV.Velocity = Vector3.zero
     flyBV.Parent = hrp
-    humanoid.PlatformStand = true
+    if humanoid then humanoid.PlatformStand = true end
+
     flyConn = RunService.RenderStepped:Connect(function()
         local cam = Workspace.CurrentCamera
         local dir = Vector3.zero
@@ -214,9 +394,11 @@ local function startFly()
         if UserInputService:IsKeyDown(Enum.KeyCode.S) then dir -= cam.CFrame.LookVector end
         if UserInputService:IsKeyDown(Enum.KeyCode.A) then dir -= cam.CFrame.RightVector end
         if UserInputService:IsKeyDown(Enum.KeyCode.D) then dir += cam.CFrame.RightVector end
-        if UserInputService:IsKeyDown(Enum.KeyCode.Space) then dir += Vector3.new(0, 1, 0) end
-        if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then dir -= Vector3.new(0, 1, 0) end
-        flyBV.Velocity = dir * Settings.FlySpeed
+        if UserInputService:IsKeyDown(Enum.KeyCode.Space) then dir += Vector3.new(0,1,0) end
+        if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then dir -= Vector3.new(0,1,0) end
+        if flyBV and flyBV.Parent then
+            flyBV.Velocity = dir * Settings.FlySpeed
+        end
     end)
 end
 
@@ -226,177 +408,358 @@ local function stopFly()
     if humanoid then humanoid.PlatformStand = false end
 end
 
--- ============ ESP ============
-local function createESP(obj)
-    if not obj:IsA("Model") and not obj:IsA("BasePart") then return end
-    local part = obj:IsA("BasePart") and obj or obj:FindFirstChildWhichIsA("BasePart")
-    if not part then return end
-    if espObjects[obj] then return end
+local function teleportToEgg(mode)
+    if not hrp then return end
+    local targetPart, bestVal = nil, -math.huge
+    for _, obj in ipairs(Workspace:GetDescendants()) do
+        if (obj:IsA("Model") or obj:IsA("BasePart")) and isEggObj(obj) then
+            local p = getPart(obj)
+            if p then
+                if mode == "Nearest" then
+                    local d = -distTo(p)
+                    if d > bestVal then bestVal = d targetPart = p end
+                else
+                    local val = RarityOrder[getRarity(obj)] or 0
+                    if val > bestVal then bestVal = val targetPart = p end
+                end
+            end
+        end
+    end
+    if targetPart then
+        hrp.CFrame = targetPart.CFrame + Vector3.new(0, 5, 0)
+    end
+end
 
-    local billboard = Instance.new("BillboardGui")
-    billboard.Size = UDim2.new(0, 100, 0, 50)
-    billboard.AlwaysOnTop = true
-    billboard.Parent = part
+-- ==================== ESP ====================
+local espFolder = Instance.new("Folder")
+espFolder.Name = "ScriptTeamESP"
+espFolder.Parent = Workspace
+local espMap = {}
+
+local function clearESP()
+    espFolder:ClearAllChildren()
+    espMap = {}
+end
+
+local function makeESP(obj, color)
+    local part = getPart(obj)
+    if not part or espMap[obj] then return end
+
+    local bill = Instance.new("BillboardGui")
+    bill.Size = UDim2.new(0, 150, 0, 40)
+    bill.AlwaysOnTop = true
+    bill.Adornee = part
+    bill.Parent = espFolder
 
     local label = Instance.new("TextLabel")
-    label.Size = UDim2.new(1, 0, 1, 0)
+    label.Size = UDim2.new(1,0,1,0)
     label.BackgroundTransparency = 1
-    label.TextColor3 = Color3.new(1, 1, 1)
+    label.TextColor3 = color
     label.TextStrokeTransparency = 0
     label.TextScaled = true
-    label.Parent = billboard
+    label.Parent = bill
 
-    espObjects[obj] = { billboard = billboard, label = label }
+    local hl = Instance.new("Highlight")
+    hl.Adornee = obj
+    hl.FillColor = color
+    hl.OutlineColor = Color3.new(1,1,1)
+    hl.Parent = obj
+
+    espMap[obj] = {bill = bill, hl = hl, label = label}
 end
 
 local function updateESP()
-    if not Settings.ESPEnabled then
-        for obj, data in pairs(espObjects) do
-            if data.billboard then data.billboard:Destroy() end
-        end
-        espObjects = {}
+    if not Settings.ESPEggs and not Settings.ESPPlayers and not Settings.ESPBases then
+        clearESP()
         return
     end
-    for _, obj in ipairs(Workspace:GetDescendants()) do
-        if obj:IsA("Model") or obj:IsA("BasePart") then
-            local name = obj.Name:lower()
-            if name:find("egg") or name:find("nest") then
-                createESP(obj)
+    if Settings.ESPEggs then
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            if (obj:IsA("Model") or obj:IsA("BasePart")) and isEggObj(obj) then
+                makeESP(obj, Color3.fromRGB(255, 220, 60))
             end
         end
     end
-    for obj, data in pairs(espObjects) do
-        if obj.Parent and data.label then
-            local part = obj:IsA("BasePart") and obj or obj:FindFirstChildWhichIsA("BasePart")
-            if part then
-                local dist = getDistance(part)
-                local rarity = getEggRarity(obj)
-                data.label.Text = string.format("%s | %s | %.1fm", obj.Name, rarity, dist)
+    if Settings.ESPPlayers then
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr ~= player and plr.Character then
+                makeESP(plr.Character, Color3.fromRGB(255, 90, 90))
+            end
+        end
+    end
+    if Settings.ESPBases then
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            local n = obj.Name:lower()
+            if (n == "base" or n == "plot" or n == "база") and (obj:IsA("Model") or obj:IsA("BasePart")) then
+                makeESP(obj, Color3.fromRGB(80, 200, 255))
+            end
+        end
+    end
+    for obj, data in pairs(espMap) do
+        if not obj or not obj.Parent then
+            if data.bill then data.bill:Destroy() end
+            if data.hl then data.hl:Destroy() end
+            espMap[obj] = nil
+        else
+            local p = getPart(obj)
+            if p then
+                local rar = obj:IsA("Model") and getRarity(obj) or ""
+                data.label.Text = string.format("%s %s | %.0fm", obj.Name, rar, distTo(p))
             end
         end
     end
 end
 
--- ============ Основной цикл ============
+-- ==================== MAIN LOOP ====================
 task.spawn(function()
     while task.wait(0.15) do
         pcall(function()
-            if not character or not character.Parent then
+            if not character or not character.Parent or not hrp or not humanoid then
                 character = player.Character or player.CharacterAdded:Wait()
                 hrp = character:WaitForChild("HumanoidRootPart")
                 humanoid = character:WaitForChild("Humanoid")
             end
-            applySpeed()
-            if Settings.AutoSteal then
-                local egg = findBestEgg()
-                if egg then
-                    if attemptSteal(egg) then
-                        task.wait(0.3)
-                        returnToBase()
+
+            if humanoid and humanoid.Parent then
+                humanoid.WalkSpeed = Settings.SpeedEnabled and Settings.SpeedValue or 16
+                humanoid.JumpPower = Settings.JumpPower
+            end
+
+            if Settings.AutoSteal then autoStealStep() end
+            if Settings.AutoDig or Settings.AutoCollect then
+                autoPromptsByKeywords({"dig","коп","collect","собр","pick","steal","украсть","grab"}, Settings.StealRange)
+            end
+            if Settings.AutoHatch then
+                autoPromptsByKeywords({"hatch","вылуп","open","откр","incubator","инкубатор"}, 25)
+            end
+            if Settings.AutoSell then
+                autoPromptsByKeywords({"sell","прода","shop","магазин"}, 25)
+            end
+            if Settings.AutoUpgrade then
+                autoPromptsByKeywords({"upgrade","улучш","train","трен","rebirth","перерожд"}, 25)
+            end
+            if Settings.AutoClaim then
+                autoPromptsByKeywords({"claim","забрать","cash","money","награда","reward"}, 25)
+            end
+
+            autoEquipTool()
+            autoUseBoost()
+            updateESP()
+
+            if Settings.Noclip and character then
+                for _, p in ipairs(character:GetDescendants()) do
+                    if p:IsA("BasePart") then p.CanCollide = false end
+                end
+            end
+
+            if Settings.Godmode and humanoid then
+                humanoid.MaxHealth = math.huge
+                humanoid.Health = math.huge
+            end
+
+            if Settings.Invisible and character then
+                for _, p in ipairs(character:GetDescendants()) do
+                    if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" then
+                        p.LocalTransparencyModifier = 1
                     end
                 end
             end
-            autoHatch()
-            autoSell()
+
+            if Settings.Fullbright then
+                Lighting.Brightness = 2
+                Lighting.ClockTime = 14
+                Lighting.FogEnd = 1e6
+                Lighting.GlobalShadows = false
+            end
+
+            if Workspace.CurrentCamera then
+                Workspace.CurrentCamera.FieldOfView = Settings.FOV
+            end
         end)
     end
 end)
 
--- ============ Анти-АФК ============
-antiAfkConn = player.Idled:Connect(function()
+UserInputService.JumpRequest:Connect(function()
+    if Settings.InfiniteJump and humanoid then
+        humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+    end
+end)
+
+player.Idled:Connect(function()
     if Settings.AntiAFK then
-        local VirtualUser = game:GetService("VirtualUser")
         VirtualUser:CaptureController()
         VirtualUser:ClickButton2(Vector2.new())
     end
 end)
 
--- ============ Вкладки Rayfield ============
-local MainTab = Window:CreateTab("Автокража", 4483362458)
-local MoveTab = Window:CreateTab("Движение", 4483362458)
-local VisualTab = Window:CreateTab("Визуал", 4483362458)
-local MiscTab = Window:CreateTab("Разное", 4483362458)
+-- Anti-Ragdoll / Anti-Fling
+RunService.Heartbeat:Connect(function()
+    if Settings.AntiFling and hrp and hrp.Parent then
+        hrp.AssemblyLinearVelocity = Vector3.new(0,0,0)
+    end
+    if Settings.AntiRagdoll and humanoid then
+        humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+    end
+end)
 
--- ============ Вкладка "Автокража" ============
-MainTab:CreateSection("Автокража яиц")
+-- ==================== RAYFIELD UI (FIXED) ====================
+local Rayfield
+local okLoad, errLoad = pcall(function()
+    Rayfield = loadstring(game:HttpGet("https://sirius.menu/rayfield"))()
+end)
+
+if not okLoad or not Rayfield then
+    warn("Rayfield failed: " .. tostring(errLoad))
+    return
+end
+
+task.wait(0.3)
+
+local Window = Rayfield:CreateWindow({
+    Name = "Steal Egg | Script Team | " .. role,
+    LoadingTitle = "Script Team",
+    LoadingSubtitle = "Keys will be added to Discord or future key store.",
+    Theme = "Default",
+    ToggleUIKeybind = "K",
+    ConfigurationSaving = { Enabled = false },
+    KeySystem = false
+})
+
+-- ВАЖНО: у слайдеров Range = {min, max}, иначе Rayfield ломается и вкладки пустые!
+local MainTab   = Window:CreateTab("Auto Steal", 4483362458)
+local FarmTab   = Window:CreateTab("Auto Farm", 4483362458)
+local MoveTab   = Window:CreateTab("Movement", 4483362458)
+local VisualTab = Window:CreateTab("Visuals / ESP", 4483362458)
+local TeleTab   = Window:CreateTab("Teleports", 4483362458)
+local MiscTab   = Window:CreateTab("Misc / Protection", 4483362458)
+local AdminTab  = Window:CreateTab("Owner / GL.Admin", 4483362458)
+
+-- Auto Steal
+MainTab:CreateSection("Steal Settings")
 MainTab:CreateToggle({
-    Name = "Auto Steal",
+    Name = "Auto Steal Eggs",
     CurrentValue = Settings.AutoSteal,
     Flag = "AutoSteal",
     Callback = function(v) Settings.AutoSteal = v end
 })
 MainTab:CreateSlider({
-    Name = "Радиус кражи",
-    Min = 5, Max = 100, Increment = 1,
+    Name = "Steal Range",
+    Range = {5, 200},
+    Increment = 1,
     Suffix = " studs",
     CurrentValue = Settings.StealRange,
     Flag = "StealRange",
     Callback = function(v) Settings.StealRange = v end
 })
 MainTab:CreateDropdown({
-    Name = "Приоритет кражи",
+    Name = "Priority",
     Options = {"Rarest", "Nearest", "Furthest"},
     CurrentOption = Settings.Priority,
     Flag = "Priority",
-    Callback = function(v) Settings.Priority = v end
+    Callback = function(v)
+        Settings.Priority = type(v) == "table" and v[1] or v
+    end
 })
 MainTab:CreateDropdown({
-    Name = "Мин. редкость",
+    Name = "Min Rarity",
     Options = Rarities,
     CurrentOption = Settings.MinRarity,
     Flag = "MinRarity",
-    Callback = function(v) Settings.MinRarity = v end
+    Callback = function(v)
+        Settings.MinRarity = type(v) == "table" and v[1] or v
+    end
 })
 MainTab:CreateToggle({
-    Name = "Только мутированные",
+    Name = "Only Mutated Eggs",
     CurrentValue = Settings.OnlyMutations,
     Flag = "OnlyMutations",
     Callback = function(v) Settings.OnlyMutations = v end
 })
-MainTab:CreateSection("Автовозврат и вылупление")
 MainTab:CreateToggle({
-    Name = "Auto Return to Base",
+    Name = "Auto Return To Base",
     CurrentValue = Settings.AutoReturn,
     Flag = "AutoReturn",
     Callback = function(v) Settings.AutoReturn = v end
 })
-MainTab:CreateToggle({
-    Name = "Auto Hatch",
+
+-- Auto Farm
+FarmTab:CreateSection("Auto Actions")
+FarmTab:CreateToggle({
+    Name = "Auto Dig / Collect",
+    CurrentValue = Settings.AutoDig,
+    Flag = "AutoDig",
+    Callback = function(v) Settings.AutoDig = v end
+})
+FarmTab:CreateToggle({
+    Name = "Auto Hatch / Open Eggs",
     CurrentValue = Settings.AutoHatch,
     Flag = "AutoHatch",
     Callback = function(v) Settings.AutoHatch = v end
 })
-MainTab:CreateToggle({
+FarmTab:CreateToggle({
     Name = "Auto Sell",
     CurrentValue = Settings.AutoSell,
     Flag = "AutoSell",
     Callback = function(v) Settings.AutoSell = v end
 })
+FarmTab:CreateToggle({
+    Name = "Auto Upgrade / Rebirth",
+    CurrentValue = Settings.AutoUpgrade,
+    Flag = "AutoUpgrade",
+    Callback = function(v) Settings.AutoUpgrade = v end
+})
+FarmTab:CreateToggle({
+    Name = "Auto Claim Rewards / Cash",
+    CurrentValue = Settings.AutoClaim,
+    Flag = "AutoClaim",
+    Callback = function(v) Settings.AutoClaim = v end
+})
+FarmTab:CreateToggle({
+    Name = "Auto Equip Best Tool",
+    CurrentValue = Settings.AutoEquip,
+    Flag = "AutoEquip",
+    Callback = function(v) Settings.AutoEquip = v end
+})
+FarmTab:CreateToggle({
+    Name = "Auto Use Speed Boost / Remote",
+    CurrentValue = Settings.AutoUseBoost,
+    Flag = "AutoUseBoost",
+    Callback = function(v) Settings.AutoUseBoost = v end
+})
 
--- ============ Вкладка "Движение" ============
-MoveTab:CreateSection("Скорость")
+-- Movement
+MoveTab:CreateSection("Speed & Jump")
 MoveTab:CreateToggle({
     Name = "Speed Hack",
     CurrentValue = Settings.SpeedEnabled,
     Flag = "SpeedEnabled",
-    Callback = function(v)
-        Settings.SpeedEnabled = v
-        applySpeed()
-    end
+    Callback = function(v) Settings.SpeedEnabled = v end
 })
 MoveTab:CreateSlider({
     Name = "WalkSpeed",
-    Min = 16, Max = 200, Increment = 1,
+    Range = {16, 500},
+    Increment = 1,
     CurrentValue = Settings.SpeedValue,
     Flag = "SpeedValue",
-    Callback = function(v)
-        Settings.SpeedValue = v
-        applySpeed()
-    end
+    Callback = function(v) Settings.SpeedValue = v end
 })
-MoveTab:CreateSection("Полёт")
+MoveTab:CreateSlider({
+    Name = "JumpPower",
+    Range = {50, 500},
+    Increment = 1,
+    CurrentValue = Settings.JumpPower,
+    Flag = "JumpPower",
+    Callback = function(v) Settings.JumpPower = v end
+})
 MoveTab:CreateToggle({
-    Name = "Fly (Space/Ctrl)",
+    Name = "Infinite Jump",
+    CurrentValue = Settings.InfiniteJump,
+    Flag = "InfiniteJump",
+    Callback = function(v) Settings.InfiniteJump = v end
+})
+MoveTab:CreateSection("Fly & Noclip")
+MoveTab:CreateToggle({
+    Name = "Fly (WASD / Space / Ctrl)",
     CurrentValue = Settings.FlyEnabled,
     Flag = "FlyEnabled",
     Callback = function(v)
@@ -406,39 +769,229 @@ MoveTab:CreateToggle({
 })
 MoveTab:CreateSlider({
     Name = "Fly Speed",
-    Min = 10, Max = 200, Increment = 1,
+    Range = {10, 300},
+    Increment = 1,
     CurrentValue = Settings.FlySpeed,
     Flag = "FlySpeed",
     Callback = function(v) Settings.FlySpeed = v end
 })
+MoveTab:CreateToggle({
+    Name = "Noclip",
+    CurrentValue = Settings.Noclip,
+    Flag = "Noclip",
+    Callback = function(v) Settings.Noclip = v end
+})
 
--- ============ Вкладка "Визуал" ============
-VisualTab:CreateSection("ESP")
+-- Visuals
+VisualTab:CreateSection("ESP & Lighting")
 VisualTab:CreateToggle({
-    Name = "ESP яиц",
-    CurrentValue = Settings.ESPEnabled,
-    Flag = "ESPEnabled",
-    Callback = function(v)
-        Settings.ESPEnabled = v
-        updateESP()
+    Name = "ESP Eggs",
+    CurrentValue = Settings.ESPEggs,
+    Flag = "ESPEggs",
+    Callback = function(v) Settings.ESPEggs = v end
+})
+VisualTab:CreateToggle({
+    Name = "ESP Players",
+    CurrentValue = Settings.ESPPlayers,
+    Flag = "ESPPlayers",
+    Callback = function(v) Settings.ESPPlayers = v end
+})
+VisualTab:CreateToggle({
+    Name = "ESP Bases",
+    CurrentValue = Settings.ESPBases,
+    Flag = "ESPBases",
+    Callback = function(v) Settings.ESPBases = v end
+})
+VisualTab:CreateButton({
+    Name = "Clear ESP",
+    Callback = function() clearESP() end
+})
+VisualTab:CreateToggle({
+    Name = "Fullbright / No Fog",
+    CurrentValue = Settings.Fullbright,
+    Flag = "Fullbright",
+    Callback = function(v) Settings.Fullbright = v end
+})
+VisualTab:CreateSlider({
+    Name = "Camera FOV",
+    Range = {70, 120},
+    Increment = 1,
+    CurrentValue = Settings.FOV,
+    Flag = "FOV",
+    Callback = function(v) Settings.FOV = v end
+})
+
+-- Teleports
+TeleTab:CreateSection("Fast Teleports")
+TeleTab:CreateButton({
+    Name = "Teleport To Nearest Egg",
+    Callback = function() teleportToEgg("Nearest") end
+})
+TeleTab:CreateButton({
+    Name = "Teleport To Rarest Egg",
+    Callback = function() teleportToEgg("Rarest") end
+})
+TeleTab:CreateButton({
+    Name = "Teleport To Base",
+    Callback = function()
+        Settings.AutoReturn = true
+        returnToBase()
+    end
+})
+TeleTab:CreateButton({
+    Name = "Teleport To Shop",
+    Callback = function()
+        for _, n in ipairs({"Shop","Магазин","Store"}) do
+            local b = Workspace:FindFirstChild(n, true)
+            if b then
+                local p = getPart(b)
+                if p and hrp then hrp.CFrame = p.CFrame + Vector3.new(0,5,0) break end
+            end
+        end
+    end
+})
+TeleTab:CreateButton({
+    Name = "Teleport To Index",
+    Callback = function()
+        for _, n in ipairs({"Index","Индекс"}) do
+            local b = Workspace:FindFirstChild(n, true)
+            if b then
+                local p = getPart(b)
+                if p and hrp then hrp.CFrame = p.CFrame + Vector3.new(0,5,0) break end
+            end
+        end
     end
 })
 
--- ============ Вкладка "Разное" ============
-MiscTab:CreateSection("Защита")
+-- Misc
+MiscTab:CreateSection("Protection")
 MiscTab:CreateToggle({
     Name = "Anti-AFK",
     CurrentValue = Settings.AntiAFK,
     Flag = "AntiAFK",
     Callback = function(v) Settings.AntiAFK = v end
 })
+MiscTab:CreateToggle({
+    Name = "Anti-Ragdoll",
+    CurrentValue = Settings.AntiRagdoll,
+    Flag = "AntiRagdoll",
+    Callback = function(v) Settings.AntiRagdoll = v end
+})
+MiscTab:CreateToggle({
+    Name = "Anti-Fling (velocity reset)",
+    CurrentValue = Settings.AntiFling,
+    Flag = "AntiFling",
+    Callback = function(v) Settings.AntiFling = v end
+})
+MiscTab:CreateToggle({
+    Name = "Client Godmode",
+    CurrentValue = Settings.Godmode,
+    Flag = "Godmode",
+    Callback = function(v) Settings.Godmode = v end
+})
+MiscTab:CreateToggle({
+    Name = "Invisible",
+    CurrentValue = Settings.Invisible,
+    Flag = "Invisible",
+    Callback = function(v) Settings.Invisible = v end
+})
 MiscTab:CreateButton({
-    Name = "Сбросить настройки",
+    Name = "Rejoin Server",
     Callback = function()
-        Settings.StealRange = 30
-        Settings.SpeedValue = 60
-        Settings.FlySpeed = 50
-        Settings.MinRarity = "Common"
-        Rayfield:Notify({ Title = "Настройки сброшены", Content = "Значения возвращены по умолчанию." })
+        game:GetService("TeleportService"):Teleport(game.PlaceId, player)
     end
+})
+MiscTab:CreateButton({
+    Name = "Copy Job ID",
+    Callback = function()
+        if setclipboard then setclipboard(game.JobId) end
+    end
+})
+MiscTab:CreateParagraph({
+    Title = "Script Team",
+    Content = "Script Team welcomes you!\nKeys will be added to Discord or future key store.\nYour role: " .. role
+})
+
+-- Admin / Owner
+AdminTab:CreateSection(isAdmin and "Admin Tools" or "Locked (Owner / GL.ADMIN)")
+AdminTab:CreateButton({
+    Name = "Instant Interact All Prompts In Range",
+    Callback = function()
+        if not isAdmin then
+            Rayfield:Notify({Title="Locked", Content="Owner / GL.ADMIN only", Duration=4})
+            return
+        end
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            if obj:IsA("ProximityPrompt") and obj.Enabled then
+                local p = getPart(obj.Parent)
+                if p and distTo(p) <= 150 then
+                    interactObject(obj.Parent)
+                end
+            end
+        end
+    end
+})
+AdminTab:CreateButton({
+    Name = "Freeze / Unfreeze Nearest Egg",
+    Callback = function()
+        if not isAdmin then
+            Rayfield:Notify({Title="Locked", Content="Owner / GL.ADMIN only", Duration=4})
+            return
+        end
+        local best, bestD = nil, math.huge
+        for _, obj in ipairs(Workspace:GetDescendants()) do
+            if (obj:IsA("Model") or obj:IsA("BasePart")) and isEggObj(obj) then
+                local p = getPart(obj)
+                if p then
+                    local d = distTo(p)
+                    if d < bestD then bestD = d best = p end
+                end
+            end
+        end
+        if best then best.Anchored = not best.Anchored end
+    end
+})
+AdminTab:CreateButton({
+    Name = "Owner Speed 500",
+    Callback = function()
+        if not isOwner then
+            Rayfield:Notify({Title="Locked", Content="OWNER only", Duration=4})
+            return
+        end
+        Settings.SpeedEnabled = true
+        Settings.SpeedValue = 500
+        Rayfield:Notify({Title="OWNER", Content="Speed set to 500", Duration=3})
+    end
+})
+AdminTab:CreateButton({
+    Name = "GL.Admin Speed 250",
+    Callback = function()
+        if not isAdmin then
+            Rayfield:Notify({Title="Locked", Content="Owner / GL.ADMIN only", Duration=4})
+            return
+        end
+        Settings.SpeedEnabled = true
+        Settings.SpeedValue = 250
+        Rayfield:Notify({Title="GL.ADMIN", Content="Speed set to 250", Duration=3})
+    end
+})
+
+-- ==================== MOBILE CANVAS FIX ====================
+task.spawn(function()
+    task.wait(0.5)
+    local pg = player:FindFirstChild("PlayerGui")
+    if not pg then return end
+    for _, v in ipairs(pg:GetDescendants()) do
+        if v:IsA("ScrollingFrame") then
+            v.CanvasSize = UDim2.new(0, 0, 0, 0)
+            v.AutomaticCanvasSize = Enum.AutomaticSize.Y
+            v.ScrollBarThickness = 3
+        end
+    end
+end)
+
+Rayfield:Notify({
+    Title = "Script Team",
+    Content = "Welcome! Role: " .. role .. ". Keys will be added to Discord or future key store.",
+    Duration = 6
 })
