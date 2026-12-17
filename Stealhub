@@ -1,0 +1,164 @@
+-- Steal an Egg — custom script (template, may need tweaks after game updates)
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local hrp = character:WaitForChild("HumanoidRootPart")
+local humanoid = character:WaitForChild("Humanoid")
+
+-- ===== Настройки =====
+local settings = {
+    autoSteal = true,
+    stealRange = 25,
+    speedEnabled = true,
+    speedValue = 60,
+    flyEnabled = false,
+    flySpeed = 50,
+    filterEggOnly = true, -- триггерить только промпты с "egg/nest/steal/pick" в имени
+}
+
+-- ===== Скорость =====
+local function applySpeed()
+    if humanoid and humanoid.Parent then
+        humanoid.WalkSpeed = settings.speedEnabled and settings.speedValue or 16
+    end
+end
+
+-- ===== Авто-кража через ProximityPrompt =====
+local stealing = {}
+local function autoSteal()
+    if not settings.autoSteal then return end
+    for _, prompt in ipairs(Workspace:GetDescendants()) do
+        if prompt:IsA("ProximityPrompt") and prompt.Enabled and not stealing[prompt] then
+            local parent = prompt.Parent
+            local part = parent:IsA("BasePart") and parent
+                or (parent and parent:FindFirstChildWhichIsA("BasePart"))
+            if part then
+                local dist = (hrp.Position - part.Position).Magnitude
+                if dist <= settings.stealRange then
+                    local checkName = ((parent and parent.Name or "") .. " " .. part.Name):lower()
+                    local isEgg = checkName:find("egg") or checkName:find("nest")
+                        or checkName:find("steal") or checkName:find("pick")
+                    if (not settings.filterEggOnly) or isEgg then
+                        stealing[prompt] = true
+                        task.spawn(function()
+                            pcall(function()
+                                prompt:InputHoldBegin()
+                                task.wait((prompt.HoldDuration or 0) + 0.05)
+                                prompt:InputHoldEnd()
+                            end)
+                            task.wait(0.3)
+                            stealing[prompt] = nil
+                        end)
+                    end
+                end
+            end
+        end
+    end
+end
+
+-- ===== Полёт =====
+local flyBV, flyConn
+local function startFly()
+    if flyBV then return end
+    flyBV = Instance.new("BodyVelocity")
+    flyBV.MaxForce = Vector3.new(1e5, 1e5, 1e5)
+    flyBV.Velocity = Vector3.zero
+    flyBV.Parent = hrp
+    humanoid.PlatformStand = true
+    flyConn = RunService.RenderStepped:Connect(function()
+        local cam = Workspace.CurrentCamera
+        local dir = Vector3.zero
+        if UserInputService:IsKeyDown(Enum.KeyCode.W) then dir += cam.CFrame.LookVector end
+        if UserInputService:IsKeyDown(Enum.KeyCode.S) then dir -= cam.CFrame.LookVector end
+        if UserInputService:IsKeyDown(Enum.KeyCode.A) then dir -= cam.CFrame.RightVector end
+        if UserInputService:IsKeyDown(Enum.KeyCode.D) then dir += cam.CFrame.RightVector end
+        if UserInputService:IsKeyDown(Enum.KeyCode.Space) then dir += Vector3.new(0, 1, 0) end
+        if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then dir -= Vector3.new(0, 1, 0) end
+        flyBV.Velocity = dir * settings.flySpeed
+    end)
+end
+local function stopFly()
+    if flyConn then flyConn:Disconnect() flyConn = nil end
+    if flyBV then flyBV:Destroy() flyBV = nil end
+    if humanoid then humanoid.PlatformStand = false end
+end
+
+-- ===== Основной цикл =====
+task.spawn(function()
+    while task.wait(0.15) do
+        pcall(function()
+            if not character or not character.Parent then
+                character = player.Character or player.CharacterAdded:Wait()
+                hrp = character:WaitForChild("HumanoidRootPart")
+                humanoid = character:WaitForChild("Humanoid")
+            end
+            applySpeed()
+            autoSteal()
+        end)
+    end
+end)
+
+-- ===== UI =====
+local gui = Instance.new("ScreenGui")
+gui.Name = "StealEggCustom"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 230, 0, 200)
+frame.Position = UDim2.new(0, 20, 0, 20)
+frame.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+frame.BorderSizePixel = 0
+frame.Parent = gui
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 30)
+title.BackgroundColor3 = Color3.fromRGB(40, 40, 55)
+title.Text = "Steal an Egg (custom)"
+title.TextColor3 = Color3.new(1, 1, 1)
+title.TextScaled = true
+title.Parent = frame
+
+local function addToggle(y, text, get, set)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1, -10, 0, 30)
+    b.Position = UDim2.new(0, 5, 0, y)
+    b.BackgroundColor3 = Color3.fromRGB(50, 50, 65)
+    b.TextColor3 = Color3.new(1, 1, 1)
+    b.TextScaled = true
+    b.Text = text .. ": " .. (get() and "ON" or "OFF")
+    b.Parent = frame
+    b.MouseButton1Click:Connect(function()
+        set(not get())
+        b.Text = text .. ": " .. (get() and "ON" or "OFF")
+        if text == "Fly" then
+            if get() then startFly() else stopFly() end
+        end
+    end)
+    return b
+end
+
+addToggle(40, "Auto Steal", function() return settings.autoSteal end,
+    function(v) settings.autoSteal = v end)
+addToggle(75, "Speed x60", function() return settings.speedEnabled end,
+    function(v) settings.speedEnabled = v end)
+addToggle(110, "Fly (Space up / Ctrl down)", function() return settings.flyEnabled end,
+    function(v) settings.flyEnabled = v end)
+
+local close = Instance.new("TextButton")
+close.Size = UDim2.new(1, -10, 0, 24)
+close.Position = UDim2.new(0, 5, 0, 170)
+close.BackgroundColor3 = Color3.fromRGB(120, 40, 40)
+close.TextColor3 = Color3.new(1, 1, 1)
+close.Text = "Close"
+close.TextScaled = true
+close.Parent = frame
+close.MouseButton1Click:Connect(function()
+    stopFly()
+    gui:Destroy()
+end)
